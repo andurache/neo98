@@ -14,7 +14,6 @@ Only artifacts/manifests are stored; no source/build trees are copied or scanned
 """
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-import fcntl
 import hashlib
 import json
 import os
@@ -126,12 +125,9 @@ def build_environment(env):
 @contextmanager
 def locked(path):
     """Exclusive lock on `path`; other processes wait instead of interleaving."""
-    with path.open("a+b") as stream:
-        fcntl.flock(stream, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(stream, fcntl.LOCK_UN)
+    from file_lock import exclusive_lock
+    with exclusive_lock(path):
+        yield
 
 
 # The cache entry behind each object that compile_objects returned in this
