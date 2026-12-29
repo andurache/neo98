@@ -4,6 +4,9 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from host_build_options import resolve
 from file_lock import exclusive_lock, is_locked
