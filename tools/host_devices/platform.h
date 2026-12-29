@@ -2,6 +2,8 @@
 #pragma once
 #include "../../src/host_devices_abi.h"
 #include <atomic>
+#include <filesystem>
+#include <system_error>
 #include <map>
 #include <memory>
 #include <mutex>
