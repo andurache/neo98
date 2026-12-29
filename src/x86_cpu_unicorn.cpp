@@ -2,7 +2,10 @@
 // The Unicorn engine behind X86::Cpu.
 #include "x86_cpu.h"
 #include "x86_address_space.h"
-#if defined(__APPLE__) || defined(__linux__)
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#elif defined(__APPLE__) || defined(__linux__)
 #include <dlfcn.h>
 #include <stdio.h>
 #include <unistd.h>
@@ -67,15 +70,30 @@ struct EngineExtensions
     void (*budget_hook)(uc_engine *, BudgetCallback, void *) = nullptr;
     uint64_t *(*registers)(uc_engine *, uint64_t **) = nullptr;
 };
+void *EngineSymbol(const char *name)
+{
+#if defined(_WIN32)
+    // The host links the patched Unicorn DLL. Resolve its optional NEO98
+    // extensions from that module rather than relying on POSIX dlsym.
+    HMODULE module = GetModuleHandleA("unicorn.dll");
+    if (!module) module = GetModuleHandleA(nullptr);
+    return module ? reinterpret_cast<void *>(GetProcAddress(module, name)) : nullptr;
+#elif defined(__APPLE__) || defined(__linux__)
+    return dlsym(RTLD_DEFAULT, name);
+#else
+    (void)name;
+    return nullptr;
+#endif
+}
 const EngineExtensions &Extensions()
 {
     static const EngineExtensions found = [] {
         EngineExtensions e;
-        e.budget = reinterpret_cast<void (*)(uc_engine *, int)>(dlsym(RTLD_DEFAULT, "uc_neo98_budget"));
+        e.budget = reinterpret_cast<void (*)(uc_engine *, int)>(EngineSymbol("uc_neo98_budget"));
         e.budget_hook = reinterpret_cast<void (*)(uc_engine *, BudgetCallback, void *)>(
-            dlsym(RTLD_DEFAULT, "uc_neo98_budget_hook"));
+            EngineSymbol("uc_neo98_budget_hook"));
         e.registers = reinterpret_cast<uint64_t *(*)(uc_engine *, uint64_t **)>(
-            dlsym(RTLD_DEFAULT, "uc_neo98_x86_registers"));
+            EngineSymbol("uc_neo98_x86_registers"));
 
         if (!e.budget || !e.budget_hook)
             e.budget = nullptr, e.budget_hook = nullptr;
