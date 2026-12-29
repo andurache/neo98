@@ -5,7 +5,7 @@ import os
 import platform
 import sys
 
-TARGETS = ('auto', 'macos-arm64', 'linux-x64')
+TARGETS = ('auto', 'macos-arm64', 'linux-x64', 'windows-x64')
 GPUS = ('auto', 'metal', 'vulkan', 'none')
 
 
@@ -13,7 +13,7 @@ def add_arguments(parser):
     parser.add_argument('--target', choices=TARGETS, default='auto',
                         help='build/run: host target; auto uses this machine; cross compilation is unavailable')
     parser.add_argument('--gpu', choices=GPUS, default='auto',
-                        help='build/run: Metal on macOS, Vulkan on Linux; none disables hardware 3D; CLI uses none')
+                        help='build/run: Metal on macOS, Vulkan on Linux/Windows; none disables hardware 3D; CLI uses none')
     parser.add_argument('--host-media', action='store_true',
                         help='build/run/app/dmg: build Kodi on the host in (Media Center 98 and its add-on in Kodi; '
                              '), the gimmick of the phone and the tablet; '
@@ -27,7 +27,7 @@ def resolve(target='auto', gpu='auto', *, cli=False):
     if target not in TARGETS or gpu not in GPUS:
         raise RuntimeError('Unknown host target or GPU backend')
     if local is None:
-        raise RuntimeError('The host requires macOS ARM64 or Linux x86_64')
+        raise RuntimeError('The host requires macOS ARM64, Linux x86_64, or Windows x86_64')
     if target != 'auto' and target != local:
         raise RuntimeError(f'--target {target} cannot build on {sys.platform} {machine}; cross compilation is unavailable')
     if cli:
