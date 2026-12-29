@@ -56,7 +56,7 @@ def generated_assets(name, regenerate, message, headers=()):
 
 def analysis_python():
     environment = BUILD / "analysis-venv"
-    python = environment / "bin/python"
+    python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     modules = "pefile, unicorn, capstone, PIL" + (", dmgbuild" if sys.platform == "darwin" else "")
     probe = subprocess.run([str(python), "-c", "import " + modules],
                            capture_output=True) if python.exists() else None
