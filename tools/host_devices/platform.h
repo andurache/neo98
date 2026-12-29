@@ -57,8 +57,9 @@ inline std::mutex claimed_lock;
 inline std::set<std::string> claimed_paths;
 inline std::string Canonical(const std::string &path)
 {
-    char real[4096];
-    return realpath(path.c_str(),real)?std::string(real):path;
+    std::error_code error;
+    auto canonical = std::filesystem::weakly_canonical(std::filesystem::path(path), error);
+    return error ? std::filesystem::path(path).lexically_normal().string() : canonical.string();
 }
 inline void Claim(const std::string *roots,unsigned count)
 {
