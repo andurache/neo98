@@ -72,10 +72,9 @@ def comparison_assets():
     if _assets_locked:  # a generator that asks again from inside
         importlib.import_module('unicorn_assets').generate()
         return
-    import fcntl
+    from file_lock import exclusive_lock
     (ROOT / 'build').mkdir(exist_ok=True)
-    with open(ROOT / 'build/comparison-assets.lock', 'w') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with exclusive_lock(ROOT / 'build/comparison-assets.lock'):
         _assets_locked = True
         try:
             importlib.import_module('unicorn_assets').generate()
