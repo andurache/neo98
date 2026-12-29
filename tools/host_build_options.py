@@ -15,15 +15,14 @@ def add_arguments(parser):
     parser.add_argument('--gpu', choices=GPUS, default='auto',
                         help='build/run: Metal on macOS, Vulkan on Linux/Windows; none disables hardware 3D; CLI uses none')
     parser.add_argument('--host-media', action='store_true',
-                        help='build/run/app/dmg: build Kodi on the host in (Media Center 98 and its add-on in Kodi; '
-                             '), the gimmick of the phone and the tablet; '
-                             'same as NEO98_WITH_HOST_MEDIA=1')
+                        help='build/run/app: build Kodi on the host; same as NEO98_WITH_HOST_MEDIA=1')
 
 
 def resolve(target='auto', gpu='auto', *, cli=False):
     machine = platform.machine().lower()
     local = ('linux-x64' if sys.platform == 'linux' and machine in ('x86_64', 'amd64') else
-             'macos-arm64' if sys.platform == 'darwin' and machine in ('arm64', 'aarch64') else None)
+             'macos-arm64' if sys.platform == 'darwin' and machine in ('arm64', 'aarch64') else
+             'windows-x64' if sys.platform == 'win32' and machine in ('x86_64', 'amd64', 'x64') else None)
     if target not in TARGETS or gpu not in GPUS:
         raise RuntimeError('Unknown host target or GPU backend')
     if local is None:
@@ -37,8 +36,8 @@ def resolve(target='auto', gpu='auto', *, cli=False):
             raise RuntimeError('The CLI build has no GPU backend; use --gpu none or omit --gpu')
         return local, 'none'
     selected = gpu if gpu != 'auto' else os.environ.get('NEO98_GPU') or (
-        'vulkan' if local == 'linux-x64' else 'metal')
-    allowed = ('vulkan', 'none') if local == 'linux-x64' else ('metal', 'none')
+        'metal' if local == 'macos-arm64' else 'vulkan')
+    allowed = ('metal', 'none') if local == 'macos-arm64' else ('vulkan', 'none')
     if selected not in allowed:
         raise RuntimeError(f'GPU backend {selected!r} is unavailable for {local}; choose {" or ".join(allowed)}')
     return local, selected
@@ -47,6 +46,6 @@ def resolve(target='auto', gpu='auto', *, cli=False):
 def configure(target='auto', gpu='auto', *, cli=False):
     target, gpu = resolve(target, gpu, cli=cli)
     os.environ['NEO98_GPU'] = gpu
-    if target == 'linux-x64':
+    if target in ('linux-x64', 'windows-x64'):
         os.environ['NEO98_WITH_VULKAN'] = '1' if gpu == 'vulkan' else '0'
     return target, gpu
