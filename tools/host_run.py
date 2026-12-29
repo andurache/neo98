@@ -45,17 +45,12 @@ def run_logged(command):
 def machine_runs(drive_c):
     """Whether a host already runs on this drive C: (tools/host_single.h): it
     holds a lock on the file <folder>.host-lock beside the folder."""
-    import fcntl
+    from file_lock import is_locked
     lock = Path(str(Path(drive_c).resolve()) + '.host-lock')
     try:
-        with lock.open('r') as handle:
-            try:
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except OSError:
-                return True
+        return is_locked(lock)
     except OSError:
-        pass
-    return False
+        return False
 
 
 def main():
