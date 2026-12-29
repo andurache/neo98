@@ -22,6 +22,23 @@ jobs:
       - name: Test the checks
         run: python3 -m unittest tools/test_release_check.py tools/test_release_export.py
 
+  windows-portability:
+    name: Windows portability foundations
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Python tools
+        run: python -m compileall -q neo98.py tools
+      - name: Test Windows target selection and file locks
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = "tools"
+          python -m unittest tools.test_windows_portability -v
+
   linux-x64:
     name: Build and test (Linux x64)
     needs: release-check
